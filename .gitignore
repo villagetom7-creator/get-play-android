@@ -10,3 +10,5 @@ captures/
 .cxx/
 *.apk
 !GetPlay-v1.0.0.apk
+!GetPlay-v2.0.0.apk
+*.jks

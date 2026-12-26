@@ -94,13 +94,20 @@ class GetPlayViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun clearSampleMovies() {
+        viewModelScope.launch {
+            repository.clearSampleMovies()
+            _toastEvents.emit("Removed sample movies. Your added movies are safe!")
+        }
+    }
+
     fun downloadMovie(movie: MovieEntity) {
         viewModelScope.launch {
             when (val res = repository.startDownload(movie)) {
                 is DownloadResult.Started ->
                     _toastEvents.emit("Downloading ${movie.title}...")
-                DownloadResult.SavedYouTubeLink ->
-                    _toastEvents.emit("Saved YouTube movie to Library for instant playback!")
+                DownloadResult.SavedStream ->
+                    _toastEvents.emit("Saved movie to Library for instant in-app playback!")
                 is DownloadResult.Failed ->
                     _toastEvents.emit("Download failed: ${res.reason}")
             }
@@ -116,12 +123,13 @@ class GetPlayViewModel(application: Application) : AndroidViewModel(application)
         title: String,
         category: String,
         description: String,
+        customPosterUrl: String? = null,
         onAdded: (MovieEntity) -> Unit
     ) {
         viewModelScope.launch {
-            val result = repository.addMovieFromLink(url, title, category, description)
+            val result = repository.addMovieFromLink(url, title, category, description, customPosterUrl)
             result.onSuccess { movie ->
-                _toastEvents.emit("\"${movie.title}\" added to Get Play!")
+                _toastEvents.emit("\"${movie.title}\" saved permanently to Get Play!")
                 onAdded(movie)
             }.onFailure { err ->
                 _toastEvents.emit(err.message ?: "Could not add movie")

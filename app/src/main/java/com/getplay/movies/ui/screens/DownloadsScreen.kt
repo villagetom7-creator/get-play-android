@@ -58,7 +58,7 @@ fun DownloadsScreen(
             color = MaterialTheme.colorScheme.onBackground
         )
         Text(
-            text = "Offline MP4 downloads and your saved YouTube movies.",
+            text = "Offline downloads and your saved movies.",
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -143,7 +143,7 @@ fun DownloadsScreen(
                                         )
                                     } else {
                                         Text(
-                                            text = if (movie.youtubeId != null) "Saved YouTube Stream" else "Saved",
+                                            text = "Saved in Library",
                                             fontSize = 11.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

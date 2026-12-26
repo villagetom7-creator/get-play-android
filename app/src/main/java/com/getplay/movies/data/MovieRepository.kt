@@ -19,18 +19,23 @@ class MovieRepository(
     fun search(query: String): Flow<List<MovieEntity>> = dao.searchMovies(query)
 
     suspend fun ensureSeeded() {
-        CatalogSeeder.ensureSeeded(dao, targetCount = 2050)
+        CatalogSeeder.ensureSeeded(dao)
+    }
+
+    suspend fun clearSampleMovies() {
+        dao.clearSampleMovies()
     }
 
     suspend fun addMovieFromLink(
         rawUrl: String,
         customTitle: String?,
         category: String,
-        description: String?
+        description: String?,
+        customPosterUrl: String? = null
     ): Result<MovieEntity> {
         val trimmedUrl = rawUrl.trim()
         if (trimmedUrl.isEmpty() || (!trimmedUrl.startsWith("http://") && !trimmedUrl.startsWith("https://"))) {
-            return Result.failure(IllegalArgumentException("Please enter a valid http:// or https:// video or YouTube link."))
+            return Result.failure(IllegalArgumentException("Please enter a valid http:// or https:// movie link."))
         }
 
         val ytId = YouTubeUtils.extractVideoId(trimmedUrl)
@@ -38,17 +43,14 @@ class MovieRepository(
 
         val resolvedTitle = customTitle?.trim()?.takeIf { it.isNotEmpty() }
             ?: metadata?.title
-            ?: "Custom Movie"
+            ?: "My Movie"
 
-        val resolvedThumb = metadata?.thumbnailUrl
+        val resolvedThumb = customPosterUrl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: metadata?.thumbnailUrl
             ?: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg"
 
         val resolvedDesc = description?.trim()?.takeIf { it.isNotEmpty() }
-            ?: if (ytId != null) {
-                "Added from YouTube (${metadata?.author ?: "YouTube"}). Tap Play to watch inside Get Play."
-            } else {
-                "Custom video stream added to Get Play."
-            }
+            ?: "Saved in Get Play. Tap Play to watch directly inside the app."
 
         val entity = MovieEntity(
             title = resolvedTitle,
@@ -78,9 +80,8 @@ class MovieRepository(
 
     suspend fun startDownload(movie: MovieEntity): DownloadResult {
         if (movie.youtubeId != null) {
-            // Save to Watch Later / Saved Library for YouTube links
             dao.update(movie.copy(isInMyList = true))
-            return DownloadResult.SavedYouTubeLink
+            return DownloadResult.SavedStream
         }
 
         return try {
@@ -112,6 +113,6 @@ class MovieRepository(
 
 sealed class DownloadResult {
     data class Started(val fileName: String) : DownloadResult()
-    data object SavedYouTubeLink : DownloadResult()
+    data object SavedStream : DownloadResult()
     data class Failed(val reason: String) : DownloadResult()
 }

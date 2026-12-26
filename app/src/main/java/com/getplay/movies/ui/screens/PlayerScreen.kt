@@ -228,7 +228,15 @@ private fun YouTubeWebPlayer(videoId: String) {
                 settings.useWideViewPort = true
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 webChromeClient = WebChromeClient()
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?
+                    ): Boolean {
+                        // Never open external YouTube app or external browser
+                        return true
+                    }
+                }
                 loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "utf-8", null)
             }
         },

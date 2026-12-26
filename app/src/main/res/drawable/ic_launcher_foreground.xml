@@ -4,20 +4,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer Crimson Ring / Cinema Badge -->
+    <!-- Outer Crimson Cinema Ring -->
     <path
         android:fillColor="#E50914"
-        android:pathData="M54,22C36.33,22 22,36.33 22,54s14.33,32 32,32 32,-14.33 32,-32S71.67,22 54,22zM54,79c-13.81,0 -25,-11.19 -25,-25s11.19,-25 25,-25 25,11.19 25,25S67.81,79 54,79z" />
-    <!-- Subtle inner dark disc -->
+        android:pathData="M54,20C35.22,20 20,35.22 20,54s15.22,34 34,34c16.8,0 30.76,-12.18 33.5,-28.2h-8.2C76.7,71.3 66.38,79.8 54,79.8 39.75,79.8 28.2,68.25 28.2,54S39.75,28.2 54,28.2c8.95,0 16.84,4.55 21.48,11.48L82.4,34.8C76.25,25.86 65.8,20 54,20z" />
+    <!-- Gold Accent Arc -->
     <path
-        android:fillColor="#14141B"
-        android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
-    <!-- Bold Play Triangle in Netflix Crimson -->
+        android:fillColor="#FFB703"
+        android:pathData="M78,50h10v8H78z" />
+    <!-- Inner Dark Cinema Disc -->
+    <path
+        android:fillColor="#111118"
+        android:pathData="M54,54m-21,0a21,21 0,1 1,42 0a21,21 0,1 1,-42 0" />
+    <!-- Bold Crimson Play Shadow -->
     <path
         android:fillColor="#E50914"
-        android:pathData="M46,39L71,54L46,69Z" />
-    <!-- Crisp White Inner Highlight on Play Triangle -->
+        android:pathData="M46,39L70,54L46,69Z" />
+    <!-- Crisp White Play Core -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M48.5,43.5L65.5,54L48.5,64.5Z" />
+        android:pathData="M48,42.5L65.5,54L48,65.5Z" />
 </vector>

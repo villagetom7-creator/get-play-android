@@ -36,7 +36,8 @@ fun SettingsScreen(
     preMovieIntroEnabled: Boolean,
     totalMovieCount: Int,
     onSelectThemeMode: (ThemeMode) -> Unit,
-    onTogglePreMovieIntro: (Boolean) -> Unit
+    onTogglePreMovieIntro: (Boolean) -> Unit,
+    onClearSampleMovies: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -75,7 +76,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 ThemeOptionRow(
-                    title = "Dark Mode (Netflix Style)",
+                    title = "Dark Mode (Cinema Style)",
                     selected = themeMode == ThemeMode.DARK,
                     onClick = { onSelectThemeMode(ThemeMode.DARK) }
                 )
@@ -114,7 +115,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Play the cinematic Get Play intro before every movie starts.",
+                        text = "Play the Get Play opening intro before every movie starts.",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -127,7 +128,7 @@ fun SettingsScreen(
             }
         }
 
-        // App & Catalog Info Card
+        // Library Management Card
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -139,16 +140,23 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "About Get Play",
+                    text = "Library & Storage",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 HorizontalDivider()
                 InfoRow("App Name", "Get Play")
-                InfoRow("Version", "1.0.0")
+                InfoRow("Version", "2.0.0")
                 InfoRow("Movies in Library", "$totalMovieCount")
-                InfoRow("YouTube Link Support", "Enabled (In-App Player)")
+                InfoRow("Playback Mode", "Built-in In-App Player")
+                Spacer(modifier = Modifier.height(4.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onClearSampleMovies,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Remove Sample Movies (Keep Only Mine)")
+                }
             }
         }
     }

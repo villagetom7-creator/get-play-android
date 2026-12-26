@@ -1,5 +1,8 @@
 package com.getplay.movies.ui.screens
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
@@ -33,10 +39,12 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,16 +72,35 @@ import kotlinx.coroutines.launch
 fun AddMovieScreen(
     userAddedMovies: List<MovieEntity>,
     onFetchYouTubeTitle: suspend (String) -> String?,
-    onAddMovie: (url: String, title: String, category: String, description: String, onAdded: (MovieEntity) -> Unit) -> Unit,
+    onAddMovie: (url: String, title: String, category: String, description: String, customPosterUrl: String?, onAdded: (MovieEntity) -> Unit) -> Unit,
     onPlayMovie: (MovieEntity) -> Unit,
     onDeleteMovie: (MovieEntity) -> Unit
 ) {
     var link by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
+    var posterUrl by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("My Added Movies") }
     var categoryExpanded by remember { mutableStateOf(false) }
     var isFetching by remember { mutableStateOf(false) }
+
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val posterPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            posterUrl = uri.toString()
+        }
+    }
 
     val categories = listOf(
         "My Added Movies",
@@ -84,11 +113,11 @@ fun AddMovieScreen(
         "Documentary"
     )
 
-    val detectedYouTubeId = remember(link) { YouTubeUtils.extractVideoId(link) }
-    val previewThumb = remember(detectedYouTubeId) {
-        detectedYouTubeId?.let { YouTubeUtils.getThumbnailUrl(it) }
+    val detectedId = remember(link) { YouTubeUtils.extractVideoId(link) }
+    val previewThumb = remember(posterUrl, detectedId) {
+        posterUrl.trim().takeIf { it.isNotEmpty() }
+            ?: detectedId?.let { YouTubeUtils.getThumbnailUrl(it) }
     }
-    val scope = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier
@@ -105,7 +134,7 @@ fun AddMovieScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Paste any YouTube video link or direct MP4/stream URL to save and watch in Get Play.",
+                text = "Paste any movie link to save it permanently and play directly inside Get Play.",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -125,9 +154,21 @@ fun AddMovieScreen(
                     OutlinedTextField(
                         value = link,
                         onValueChange = { link = it },
-                        label = { Text("YouTube or Video Link") },
-                        placeholder = { Text("https://youtu.be/... or https://youtube.com/watch?v=...") },
+                        label = { Text("Movie Link (Paste Here)") },
+                        placeholder = { Text("https://...") },
                         leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+                        trailingIcon = {
+                            TextButton(onClick = {
+                                val pasted = clipboard.getText()?.text?.trim()
+                                if (!pasted.isNullOrEmpty()) {
+                                    link = pasted
+                                }
+                            }) {
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = "Paste", modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Paste", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -139,46 +180,44 @@ fun AddMovieScreen(
                         ) {
                             AsyncImage(
                                 model = previewThumb,
-                                contentDescription = "YouTube Thumbnail",
+                                contentDescription = "Movie Poster Preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .width(120.dp)
-                                    .height(68.dp)
+                                    .width(110.dp)
+                                    .height(72.dp)
                                     .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "YouTube Video Detected",
+                                    text = "Movie Poster Ready",
                                     color = Color(0xFFE50914),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
-                                Text(
-                                    text = "ID: $detectedYouTubeId",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        scope.launch {
-                                            isFetching = true
-                                            val fetched = onFetchYouTubeTitle(link)
-                                            if (!fetched.isNullOrBlank()) {
-                                                title = fetched
+                                if (detectedId != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            scope.launch {
+                                                isFetching = true
+                                                val fetched = onFetchYouTubeTitle(link)
+                                                if (!fetched.isNullOrBlank()) {
+                                                    title = fetched
+                                                }
+                                                isFetching = false
                                             }
-                                            isFetching = false
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        if (isFetching) {
+                                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                                         }
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    if (isFetching) {
-                                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Auto-Fill Title", fontSize = 12.sp)
                                     }
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Auto-Fill Title", fontSize = 12.sp)
                                 }
                             }
                         }
@@ -187,11 +226,31 @@ fun AddMovieScreen(
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("Movie Title (optional for YouTube)") },
+                        label = { Text("Movie Title") },
                         placeholder = { Text("e.g. Action Blockbuster") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = posterUrl,
+                            onValueChange = { posterUrl = it },
+                            label = { Text("Poster Image URL (optional)") },
+                            placeholder = { Text("Auto or pick from gallery") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = { posterPicker.launch(arrayOf("image/*")) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
+                        ) {
+                            Icon(Icons.Rounded.Image, contentDescription = "Pick Poster", modifier = Modifier.size(18.dp))
+                        }
+                    }
 
                     ExposedDropdownMenuBox(
                         expanded = categoryExpanded,
@@ -204,7 +263,7 @@ fun AddMovieScreen(
                             label = { Text("Category") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                             modifier = Modifier
-                                .menuAnchor()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                                 .fillMaxWidth()
                         )
                         ExposedDropdownMenu(
@@ -231,23 +290,28 @@ fun AddMovieScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = {
-                                onAddMovie(link, title, selectedCategory, description) {
-                                    link = ""
-                                    title = ""
-                                    description = ""
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE50914)),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.AddCircle, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Add to Get Play", fontWeight = FontWeight.Bold)
-                        }
+                    Button(
+                        onClick = {
+                            onAddMovie(
+                                link,
+                                title,
+                                selectedCategory,
+                                description,
+                                posterUrl.trim().takeIf { it.isNotEmpty() }
+                            ) {
+                                link = ""
+                                title = ""
+                                posterUrl = ""
+                                description = ""
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE50914)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.AddCircle, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save Movie to Get Play", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -255,7 +319,7 @@ fun AddMovieScreen(
 
         item {
             Text(
-                text = "Your Added Movies (${userAddedMovies.size})",
+                text = "Your Saved Movies (${userAddedMovies.size})",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -265,7 +329,7 @@ fun AddMovieScreen(
         if (userAddedMovies.isEmpty()) {
             item {
                 Text(
-                    text = "No custom movies added yet. Paste a YouTube link above to get started!",
+                    text = "No movies added yet. Paste a movie link above to save it forever!",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
@@ -284,16 +348,30 @@ fun AddMovieScreen(
                         modifier = Modifier.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AsyncImage(
-                            model = movie.thumbnailUrl,
-                            contentDescription = movie.title,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .width(92.dp)
-                                .height(58.dp)
+                                .height(62.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                        )
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AsyncImage(
+                                model = movie.thumbnailUrl,
+                                contentDescription = movie.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0x99000000),
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -304,7 +382,7 @@ fun AddMovieScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (movie.youtubeId != null) "YouTube • ${movie.category}" else movie.category,
+                                text = "${movie.category} • Saved",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

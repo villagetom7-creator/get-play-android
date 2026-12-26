@@ -148,8 +148,8 @@ fun GetPlayApp(vm: GetPlayViewModel = viewModel()) {
                         BottomTab.ADD -> AddMovieScreen(
                             userAddedMovies = userAddedMovies,
                             onFetchYouTubeTitle = { vm.fetchYouTubeTitle(it) },
-                            onAddMovie = { url, title, cat, desc, onAdded ->
-                                vm.addMovieFromLink(url, title, cat, desc) { added ->
+                            onAddMovie = { url, title, cat, desc, posterUrl, onAdded ->
+                                vm.addMovieFromLink(url, title, cat, desc, posterUrl) { added ->
                                     onAdded(added)
                                 }
                             },
@@ -167,7 +167,8 @@ fun GetPlayApp(vm: GetPlayViewModel = viewModel()) {
                             preMovieIntroEnabled = preMovieIntroEnabled,
                             totalMovieCount = totalMovieCount,
                             onSelectThemeMode = { vm.setThemeMode(it) },
-                            onTogglePreMovieIntro = { vm.setPreMovieIntroEnabled(it) }
+                            onTogglePreMovieIntro = { vm.setPreMovieIntroEnabled(it) },
+                            onClearSampleMovies = { vm.clearSampleMovies() }
                         )
                     }
                 }

@@ -45,4 +45,10 @@ interface MovieDao {
 
     @Delete
     suspend fun delete(movie: MovieEntity)
+
+    @Query("DELETE FROM movies WHERE isUserAdded = 0 AND title NOT IN ('Tears of Steel', 'Sintel', 'Big Buck Bunny', 'Elephant''s Dream')")
+    suspend fun removeFakeGeneratedMovies()
+
+    @Query("DELETE FROM movies WHERE isUserAdded = 0")
+    suspend fun clearSampleMovies()
 }

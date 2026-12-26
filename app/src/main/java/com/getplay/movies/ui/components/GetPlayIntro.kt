@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -46,26 +48,30 @@ import kotlinx.coroutines.launch
 fun GetPlayIntro(
     durationMillis: Long = 2200L,
     showSkipButton: Boolean = false,
-    subtitle: String = "STREAMING CINEMA",
+    subtitle: String = "YOUR PERSONAL CINEMA",
     onFinished: () -> Unit
 ) {
-    val logoScale = remember { Animatable(0.65f) }
+    val logoScale = remember { Animatable(0.55f) }
     val logoAlpha = remember { Animatable(0f) }
     val beamProgress = remember { Animatable(0f) }
+    val ringScale = remember { Animatable(0.8f) }
     var showWordmark by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         launch {
-            logoAlpha.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+            logoAlpha.animateTo(1f, animationSpec = tween(500, easing = FastOutSlowInEasing))
         }
         launch {
-            logoScale.animateTo(1.08f, animationSpec = tween(900, easing = FastOutSlowInEasing))
+            logoScale.animateTo(1.12f, animationSpec = tween(800, easing = FastOutSlowInEasing))
             logoScale.animateTo(1f, animationSpec = tween(350))
         }
         launch {
-            delay(350)
+            ringScale.animateTo(1.25f, animationSpec = tween(1400, easing = FastOutSlowInEasing))
+        }
+        launch {
+            delay(320)
             showWordmark = true
-            beamProgress.animateTo(1f, animationSpec = tween(750, easing = FastOutSlowInEasing))
+            beamProgress.animateTo(1f, animationSpec = tween(800, easing = FastOutSlowInEasing))
         }
         delay(durationMillis)
         onFinished()
@@ -77,45 +83,50 @@ fun GetPlayIntro(
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF2B0306),
-                        Color(0xFF0A0A0E),
+                        Color(0xFF3A040A),
+                        Color(0xFF10070C),
                         Color(0xFF050507)
                     )
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Netflix-style vertical light streaks
+        // Vertical cinema light beams
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .alpha(0.28f * beamProgress.value),
+                .alpha(0.32f * beamProgress.value),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             val streakColors = listOf(
                 Color(0xFFE50914),
-                Color(0xFFB20710),
+                Color(0xFFFFB703),
                 Color(0xFFFF2E3B),
-                Color(0xFF8C040B),
+                Color(0xFFB20710),
                 Color(0xFFE50914)
             )
             streakColors.forEachIndexed { idx, color ->
                 Box(
                     modifier = Modifier
-                        .width((8 + (idx % 3) * 6).dp)
+                        .width((6 + (idx % 3) * 5).dp)
                         .fillMaxHeight()
                         .background(
                             Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    color,
-                                    Color.Transparent
-                                )
+                                listOf(Color.Transparent, color, Color.Transparent)
                             )
                         )
                 )
             }
         }
+
+        // Expanding outer halo ring
+        Box(
+            modifier = Modifier
+                .size(148.dp)
+                .scale(ringScale.value)
+                .alpha(0.35f * logoAlpha.value)
+                .border(2.dp, Color(0xFFFFB703), CircleShape)
+        )
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,19 +134,20 @@ fun GetPlayIntro(
                 .scale(logoScale.value)
                 .alpha(logoAlpha.value)
         ) {
-            // Crimson Play Emblem
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = CircleShape,
                 color = Color(0xFFE50914),
-                shadowElevation = 24.dp,
-                modifier = Modifier.size(84.dp)
+                shadowElevation = 28.dp,
+                modifier = Modifier
+                    .size(92.dp)
+                    .border(3.dp, Color(0xFFFFB703), CircleShape)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Get Play Logo",
+                        contentDescription = "Get Play",
                         tint = Color.White,
-                        modifier = Modifier.size(56.dp)
+                        modifier = Modifier.size(58.dp)
                     )
                 }
             }
@@ -144,22 +156,22 @@ fun GetPlayIntro(
 
             AnimatedVisibility(
                 visible = showWordmark,
-                enter = fadeIn(animationSpec = tween(500))
+                enter = fadeIn(animationSpec = tween(480))
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "GET PLAY",
-                        color = Color(0xFFE50914),
+                        color = Color.White,
                         fontSize = 38.sp,
                         fontWeight = FontWeight.Black,
-                        letterSpacing = 6.sp
+                        letterSpacing = 7.sp
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = subtitle,
-                        color = Color(0xFFD0D0DA),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFFFFB703),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 4.sp
                     )
                 }
